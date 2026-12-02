@@ -237,13 +237,47 @@
   <div class="wrap">
     <p class="eyebrow">Acceso para clientes</p>
     <h2>Proyectos activos</h2>
-    <p class="lead sm">Presentaciones 3D interactivas de los proyectos en curso, para revisar el diseño con el cliente. Cada una se abre con la contraseña que le enviamos.</p>
-    <div class="videos projs">
-      <figure><a class="sheet fill" href="proyectos/cinta-aridos-600/"><img src="img/proy-cinta-aridos-600.webp" width="1000" height="535" loading="lazy" alt="Modelo 3D de la cinta transportadora de áridos 600"></a><figcaption><b>Cinta transportadora de áridos 600</b> Cotas, recorridos de los registros de los tambores y despiece por conjunto <span class="lock">Con contraseña</span></figcaption></figure>
-      <figure><a class="sheet fill" href="proyectos/gin170-bandeja/"><img src="img/proy-gin170-bandeja.webp" width="1000" height="535" loading="lazy" alt="Modelo 3D de la bandeja GIN 170 sobre la cinta, en posición de trabajo"></a><figcaption><b>Bandeja GIN 170</b> Posiciones de transporte y trabajo, giro de la bandeja sobre su eje, medidas y piezas <span class="lock">Con contraseña</span></figcaption></figure>
-    </div>
+    <p class="lead sm">Si estamos desarrollando un proyecto con vos, ingresá la contraseña que te enviamos para ver su presentación 3D.</p>
+    <form class="acceso" id="acceso" autocomplete="off">
+      <label for="acc-pw">Contraseña del proyecto</label>
+      <div class="acc-row"><input id="acc-pw" type="password" autocomplete="off" required><button class="btn" id="acc-go" type="submit">Ver proyecto</button></div>
+      <p class="acc-msg" id="acc-msg" role="status" aria-live="polite"></p>
+    </form>
   </div>
 </section>
+<script>
+(()=>{
+// La contraseña define la carpeta del proyecto (p/<id>/m.bin) y la clave de descifrado.
+// Ver tools/publicar_proyecto.py. No hay lista de proyectos en el sitio.
+const f=document.getElementById("acceso"),pw=document.getElementById("acc-pw"),go=document.getElementById("acc-go"),msg=document.getElementById("acc-msg");
+const say=(t,e)=>{msg.textContent=t;msg.className="acc-msg"+(e?" err":"")};
+const ok=window.crypto&&crypto.subtle&&window.DecompressionStream;
+const te=new TextEncoder();
+async function kdf(pass,salt,it,usage){const b=await crypto.subtle.importKey("raw",te.encode(pass),"PBKDF2",false,usage);return b}
+f.onsubmit=async e=>{e.preventDefault();
+  if(!ok){say("Tu navegador no puede abrir el contenido cifrado. Probá con Chrome, Edge, Firefox o Safari actualizados.",1);return}
+  const pass=pw.value;go.disabled=true;say("Verificando…");
+  try{
+    const base=await crypto.subtle.importKey("raw",te.encode(pass),"PBKDF2",false,["deriveBits","deriveKey"]);
+    const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:te.encode("i4d-proyectos-v1"),iterations:300000,hash:"SHA-256"},base,128);
+    const id=[...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,"0")).join("");
+    const r=await fetch("p/"+id+"/m.bin");
+    if(r.status===404)throw new Error("clave");
+    if(!r.ok)throw new Error("red");
+    say("Descargando y abriendo el proyecto…");
+    const buf=new Uint8Array(await r.arrayBuffer());
+    const it=new DataView(buf.buffer).getUint32(4),salt=buf.slice(8,24),iv=buf.slice(24,36);
+    const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:it,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+    let plain;try{plain=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,buf.slice(36))}catch(_){throw new Error("clave")}
+    const html=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    pw.value="";go.disabled=false;say("");
+    location.assign(URL.createObjectURL(new Blob([html],{type:"text/html"})));
+  }catch(err){go.disabled=false;
+    if(err.message==="clave"){say("Contraseña incorrecta.",1);pw.select()}
+    else say("No se pudo abrir el proyecto. Revisá la conexión y probá de nuevo.",1)}
+};
+})();
+</script>
 
 <section id="contacto" class="sec alt">
   <div class="wrap contact">

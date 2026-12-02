@@ -154,6 +154,12 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:
 .simh{margin:2.2rem 0 .4rem;font-size:1.25rem}
 
 /* Proyectos activos */
-.projs .sheet{aspect-ratio:1000/535;background:#e9e9e4;text-decoration:none}
-.projs .sheet:hover{border-color:var(--ac)}
-.lock{display:table;margin-top:8px;font-size:.7rem;color:var(--ac);border:1px solid #5a4220;padding:1px 9px;border-radius:2px;letter-spacing:.03em}
+.acceso{max-width:520px;margin-top:22px}
+.acceso label{display:block;font-size:.8rem;color:var(--mut);margin-bottom:6px}
+.acc-row{display:flex;gap:8px}
+.acc-row input{flex:1;min-width:0;background:var(--bg);border:1px solid #3a4553;border-radius:4px;color:var(--tx);font:inherit;padding:10px 12px}
+.acc-row input:focus{outline:2px solid var(--ac);outline-offset:1px}
+.acc-row .btn:disabled{opacity:.6;cursor:progress}
+.acc-msg{min-height:1.4em;margin:10px 0 0;font-size:.85rem;color:var(--mut)}
+.acc-msg.err{color:#e5736a}
+.acc-row .btn{border:0;cursor:pointer;font-family:inherit}
